@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Real-time Weather Dashboard — search any city for live temperature, humidity, wind speed, and extended forecast powered by Open-Meteo." />
+  <title>Weather Dashboard — Live Forecast</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Animated background blobs -->
+  <div class="bg-blobs" aria-hidden="true">
+    <span class="blob blob--1"></span>
+    <span class="blob blob--2"></span>
+    <span class="blob blob--3"></span>
+  </div>
+
+  <div class="app">
+    <!-- Header -->
+    <header class="header" id="header">
+      <div class="header__brand">
+        <svg class="header__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        <h1 class="header__title">Weather Dashboard</h1>
+      </div>
+
+      <!-- Search bar -->
+      <form class="search" id="search-form" autocomplete="off">
+        <div class="search__wrapper">
+          <svg class="search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input
+            class="search__input"
+            id="search-input"
+            type="text"
+            placeholder="Search city — e.g. London, Tokyo, New York…"
+            aria-label="Search city"
+          />
+          <button class="search__btn" id="search-btn" type="submit" aria-label="Search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+        <!-- Suggestions dropdown -->
+        <ul class="search__suggestions" id="suggestions-list" role="listbox"></ul>
+      </form>
+    </header>
+
+    <!-- Loading spinner -->
+    <div class="loader" id="loader" aria-live="polite">
+      <div class="loader__ring"></div>
+      <p class="loader__text">Fetching weather data…</p>
+    </div>
+
+    <!-- Error banner -->
+    <div class="error-banner" id="error-banner" role="alert">
+      <svg class="error-banner__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <p class="error-banner__msg" id="error-msg"></p>
+      <button class="error-banner__close" id="error-close" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <!-- Welcome state -->
+    <section class="welcome" id="welcome-section">
+      <div class="welcome__inner">
+        <svg class="welcome__illustration" viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="50" stroke="url(#welcomeGrad)" stroke-width="2" opacity=".25"/>
+          <circle cx="60" cy="60" r="30" fill="url(#welcomeGrad)" opacity=".12"/>
+          <circle cx="60" cy="55" r="14" fill="#fbbf24"/>
+          <path d="M44 75 a22 12 0 0 0 32 0" stroke="#a5b4fc" stroke-width="3" stroke-linecap="round" fill="none"/>
+          <circle cx="42" cy="68" r="8" fill="#818cf8" opacity=".35"/>
+          <circle cx="78" cy="66" r="10" fill="#818cf8" opacity=".25"/>
+          <circle cx="60" cy="78" r="12" fill="#818cf8" opacity=".3"/>
+          <defs><linearGradient id="welcomeGrad" x1="0" y1="0" x2="120" y2="120"><stop stop-color="#818cf8"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>
+        </svg>
+        <h2 class="welcome__heading">Discover your weather</h2>
+        <p class="welcome__sub">Search for any city above to see live temperature, humidity, wind speed, and more.</p>
+      </div>
+    </section>
+
+    <!-- Main dashboard (hidden until data loads) -->
+    <main class="dashboard" id="dashboard" hidden>
+      <!-- Location header -->
+      <div class="location" id="location-card">
+        <div class="location__left">
+          <h2 class="location__city" id="city-name"></h2>
+          <p class="location__coords" id="city-coords"></p>
+        </div>
+        <p class="location__datetime" id="city-datetime"></p>
+      </div>
+
+      <!-- Current conditions hero -->
+      <section class="current" id="current-card">
+        <div class="current__main">
+          <span class="current__icon" id="current-icon" aria-hidden="true"></span>
+          <div class="current__temp-wrap">
+            <span class="current__temp" id="current-temp"></span>
+            <span class="current__unit">°C</span>
+          </div>
+          <p class="current__desc" id="current-desc"></p>
+        </div>
+
+        <div class="current__details">
+          <div class="detail-card" id="detail-feels-like">
+            <span class="detail-card__label">Feels Like</span>
+            <span class="detail-card__value" id="feels-like"></span>
+          </div>
+          <div class="detail-card" id="detail-humidity">
+            <span class="detail-card__label">Humidity</span>
+            <span class="detail-card__value" id="humidity"></span>
+          </div>
+          <div class="detail-card" id="detail-wind">
+            <span class="detail-card__label">Wind Speed</span>
+            <span class="detail-card__value" id="wind-speed"></span>
+          </div>
+          <div class="detail-card" id="detail-pressure">
+            <span class="detail-card__label">Pressure</span>
+            <span class="detail-card__value" id="pressure"></span>
+          </div>
+          <div class="detail-card" id="detail-uv">
+            <span class="detail-card__label">UV Index</span>
+            <span class="detail-card__value" id="uv-index"></span>
+          </div>
+          <div class="detail-card" id="detail-visibility">
+            <span class="detail-card__label">Visibility</span>
+            <span class="detail-card__value" id="visibility"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hourly forecast -->
+      <section class="hourly" id="hourly-section">
+        <h3 class="section-title">24-Hour Forecast</h3>
+        <div class="hourly__track" id="hourly-track"></div>
+      </section>
+
+      <!-- 7-day forecast -->
+      <section class="weekly" id="weekly-section">
+        <h3 class="section-title">7-Day Forecast</h3>
+        <div class="weekly__grid" id="weekly-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
